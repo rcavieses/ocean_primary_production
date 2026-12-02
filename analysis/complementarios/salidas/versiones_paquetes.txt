@@ -1,0 +1,16 @@
+python 3.10.12
+numpy 2.2.6
+pandas 2.3.3
+scipy 1.15.3
+xarray 2025.6.1
+statsmodels 0.15.0
+pymannkendall 1.4.3
+matplotlib 3.10.9
+shapely 2.1.2
+copernicusmarine 2.5.1
+netCDF4 1.7.4
+sklearn 1.7.2
+R version 4.5.2 (2025-10-31)
+mgcv 1.9.1
+rioja 1.0.7
+nlme 3.1.168
