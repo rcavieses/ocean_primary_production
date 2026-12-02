@@ -27,10 +27,12 @@ python3 manuscript/pacifico/comparar_golfo_pacifico.py \
 # 4. Mismos análisis de la revisión sobre la serie del Pacífico
 P=data/processed/pft_monthly_statistics_pacifico_costero.nc
 python3 manuscript/reanalysis/serie_cuenca.py --nc $P --etiqueta pacifico_costero
-python3 manuscript/reanalysis/granger_revision.py --pft $P --indices data/raw --out manuscript/pacifico/salidas/granger
-python3 manuscript/reanalysis/hmm_semillas.py --pft $P --out manuscript/pacifico/salidas/hmm --forzar-figura
+python3 manuscript/reanalysis/granger_revision.py --pft $P --indices data/raw --ref-validacion "" --out manuscript/pacifico/salidas/granger
+python3 manuscript/reanalysis/hmm_semillas.py --pft $P --fig-actual no_existe.png --out manuscript/pacifico/salidas/hmm --forzar-figura
 python3 manuscript/reanalysis/enso_fases.py --pft $P --nino data/raw/nino34.long.anom.csv --out manuscript/pacifico/salidas/enso
 ```
 
 `preprocess_dominios.py` reproduce exactamente (diferencia 0) la serie de `preprocess_pft_data.py` cuando se le da
 la máscara `golfo`; esa es la verificación del paso 2.
+
+`--ref-validacion ""` y `--fig-actual no_existe.png` evitan que esos scripts comparen con resultados de la serie original del golfo.
