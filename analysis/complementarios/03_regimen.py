@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Análisis 3: cambio de régimen multivariado (2003-2024).
+Análisis 3: cambio de régimen multivariado (2003 al año final FIN de comun.py).
 
 Matriz de medias anuales, por año fenológico (agosto a julio, etiqueta = año del florecimiento) y por año calendario:
   CHL de GlobColour y de MODIS-Aqua (R2022.0, mensual), diatomeas, haptofitas y dinoflagelados (media anual del log10
@@ -9,7 +9,7 @@ Matriz de medias anuales, por año fenológico (agosto a julio, etiqueta = año 
   Si:N en 50-150 m (PISCES, Análisis 2); Niño 3.4, PDO, NPGO y PMM. Cada variable se estandariza (media 0, DE 1).
   Media anual = media de las anomalías mensuales del año + media climatológica (igual a la media simple con 12 meses;
   evita el sesgo estacional si faltan meses); un año con menos de 9 meses queda sin valor y las variables con algún año
-  faltante se excluyen de esa versión (se listan). MODIS mensual termina en octubre de 2024.
+  faltante se excluyen de esa versión (se listan). MODIS mensual termina en octubre de 2024 (con FIN = 2025 queda fuera hasta extenderlo).
 Versiones: principal (sin clorofitas); con_GREEN (agrega clorofitas); sin_PFT (solo CHL y su fenología, física,
   nutrientes e índices); excl_2016_2018 (sin los años 2016-2018, que contienen junio de 2016 a mayo de 2018);
   mascara_prof (CHL, PFT y fenología de GlobColour con la máscara de aguas profundas y alejadas de la costa).
@@ -19,7 +19,7 @@ Métodos:
   STARS (Rodionov, 2004) con longitud de corte L = 5 años, p = 0.10, peso de Huber H = 1 y preblanqueo IP4 (Rodionov, 2006,
   submuestras de 5 años) sobre PC1, PC2 y cada variable. Para cada cambio se reporta el RSI, la diferencia de medias entre
   regímenes, p de Welch entre regímenes y q (BH por versión y tipo de año). Los cambios en los últimos L - 1 años
-  (2021-2024) se marcan como provisionales (STARS los evalúa con menos de L años) y no entran en los conteos.
+  (FIN-3 a FIN) se marcan como provisionales (STARS los evalúa con menos de L años) y no entran en los conteos.
 Uso:  python3 03_regimen.py
 Salidas: salidas/tablas/A3_*.csv, salidas/figuras/A3_*.png
 """
@@ -32,7 +32,8 @@ import pandas as pd
 
 import comun as c
 
-Y0, Y1 = 2003, 2024
+Y0, Y1 = 2003, c.FIN
+PROV0 = Y1 - 3                      # primer año de cambios provisionales (últimos L - 1 = 4 años)
 PHEN = ["inicio", "pico_dia", "duracion", "t50"]
 PFT_VARS = ["DIATO", "HAPTO", "DINO"]
 GROUPS = {"CHL_GC": "biota", "CHL_MODIS": "biota", "DIATO": "PFT", "HAPTO": "PFT", "DINO": "PFT", "GREEN": "PFT",
@@ -48,7 +49,7 @@ def annual(s, kind, how="mean", min_months=9):
     """Media (o suma) anual = media de las anomalías mensuales del año + media climatológica; con los 12 meses es igual a
     la media simple, y con 1-3 meses faltantes evita el sesgo estacional. Años con < min_months meses: sin valor."""
     s = s.dropna(); s.index = pd.DatetimeIndex(pd.to_datetime(s.index))
-    s = s[(s.index >= "2002-08-01") & (s.index <= "2024-12-31")]
+    s = s[(s.index >= "2002-08-01") & (s.index <= f"{Y1}-12-31")]
     clim = s.groupby(s.index.month).transform("mean"); an = s - clim
     lab = np.where(s.index.month >= 8, s.index.year + 1, s.index.year) if kind == "fenologico" else s.index.year
     g = an.groupby(lab)
@@ -65,12 +66,12 @@ def monthly_inputs(domain_pft):
     S = {}
     for v, name in [("CHL", "CHL_GC"), ("DIATO", "DIATO"), ("HAPTO", "HAPTO"), ("DINO", "DINO"), ("GREEN", "GREEN")]:
         S[name] = (np.log10(c.pasada_series(v, pdom)), "mean")
-    T1 = pd.read_csv(c.REV / "tablas" / "T1_series_mensuales.csv", index_col=0, parse_dates=True)
+    T1 = pd.read_csv(c.T1, index_col=0, parse_dates=True)
     S["CHL_MODIS"] = (np.log10(T1["CHL_MODIS"]), "mean")
     cov = c.covariables()
     for k in ["TSM", "OCM_dias", "surgencia", "CM", "estratificacion"]:
         S[k] = (cov[k]["Polígono"], "sum" if k == "OCM_dias" else "mean")
-    P = pd.read_csv(c.COMP / "derivados" / "A2_series_pisces.csv", parse_dates=["mes"])
+    P = pd.read_csv(c.DER / "A2_series_pisces.csv", parse_dates=["mes"])
     P = P[P.dominio == "Polígono"].set_index("mes")
     for k in ["NO3_50_150", "SI_50_150", "SiN_50_150"]:
         S[k] = (P[k], "mean")
@@ -162,7 +163,7 @@ def main():
                                        "rho_IP4": rho, "anio_cambio": d["anio"], "RSI": d["RSI"], "media_antes_DE": d["media_antes"],
                                        "media_despues_DE": d["media_despues"], "cambio_DE": d["cambio"], "p_Welch": d["p_t_Welch"]})
     pd.DataFrame(info).to_csv(tab / "A3_versiones.csv", index=False)
-    Mall = pd.concat(mats, ignore_index=True); f = c.COMP / "derivados" / "A3_matrices_estandarizadas.csv"; Mall.to_csv(f, index=False)
+    Mall = pd.concat(mats, ignore_index=True); f = c.DER / "A3_matrices_estandarizadas.csv"; Mall.to_csv(f, index=False)
     r = subprocess.run(["Rscript", str(c.HERE / "03_coniss.R"), str(f), str(tab)], capture_output=True, text=True)
     print(r.stdout[-1500:], r.stderr[-1500:])
     if r.returncode != 0:
@@ -199,7 +200,7 @@ def main():
                      "CONISS_inicio_de_grupos": "; ".join(str(int(y)) for y in starts),
                      "CONISS_k2_corte": "; ".join(str(int(y)) for y in gg.anio[gg.grupo_k2.diff().fillna(0) != 0]),
                      "CONISS_k3_cortes": "; ".join(str(int(y)) for y in gg.anio[gg.grupo_k3.diff().fillna(0) != 0]),
-                     "provisionales_2021_2024": "; ".join(f"{s} ({int(y)})" for s, y in zip(prov.serie, prov.anio_cambio)),
+                     f"provisionales_{PROV0}_{Y1}": "; ".join(f"{s} ({int(y)})" for s, y in zip(prov.serie, prov.anio_cambio)),
                      "cambios_por_anio": "; ".join(f"{int(y)}:{n}" for y, n in sh.groupby("anio_cambio").serie.nunique().items())})
     R = pd.DataFrame(rows); R.to_csv(tab / "A3_resumen_cambios.csv", index=False)
     print(R.to_string(index=False))
@@ -239,7 +240,7 @@ def fig_biplot(Sc, Ld, V, out):
         c.letter(ax, tg, x=-0.1)
     hs = [plt.Line2D([], [], color=col, lw=1.2, label=g) for g, col in gcol.items()]
     hs += [plt.Line2D([], [], color="#2a78d6", marker="o", lw=0, ms=3, label="2003-2011"),
-           plt.Line2D([], [], color="#eb6834", marker="o", lw=0, ms=3, label="2013-2024")]
+           plt.Line2D([], [], color="#eb6834", marker="o", lw=0, ms=3, label=f"2013-{Y1}")]
     fig.tight_layout()
     fig.subplots_adjust(bottom=0.2)
     fig.legend(handles=hs, loc="lower center", ncol=5, frameon=False, fontsize=6, bbox_to_anchor=(0.5, 0.0))
@@ -263,24 +264,27 @@ def fig_stars(St, regimes, out):
         ax.plot(s.index, s.values, color=c.INK2, marker="o", ms=2.5, lw=0.8)
         ax.step(reg.index, reg.values, where="mid", color="#a3341b", lw=1.4)
         for d in sh:
-            ax.text(d["anio"], ax.get_ylim()[1], f"{d['anio']} (RSI {d['RSI']:.2f})", fontsize=5.8, color="#a3341b", ha="center", va="bottom")
+            prov = d["anio"] > Y1 - 4                 # últimos L - 1 años: provisional
+            ax.text(d["anio"], ax.get_ylim()[1], f"{d['anio']} (RSI {d['RSI']:.2f}{', provisional' if prov else ''})", fontsize=5.8,
+                    color=c.INK2 if prov else "#a3341b", ha="right" if prov else "center", va="bottom")
         ax.axvline(2012.5, color="#a3341b", lw=0.6, ls="--"); ax.axvspan(2015.5, 2018.5, color=c.GRID, alpha=0.5, lw=0)
+        ax.axvspan(PROV0 - 0.5, Y1 + 0.5, color=c.GRID, alpha=0.25, lw=0)
         ax.set_ylabel(f"{pc} (puntaje)"); ax.grid(axis="y", color=c.GRID, lw=0.4); c.letter(ax, "ab"[i], x=-0.07)
-        ax.set_xlim(2002.5, 2024.5); ax.set_xticks(range(2003, 2025, 2))
+        ax.set_xlim(2002.5, Y1 + 0.5); ax.set_xticks(range(2003, Y1 + 1, 2))
     ax = fig.add_subplot(gs[2])
-    years = np.arange(2003, 2025)
+    years = np.arange(2003, Y1 + 1)
     H = np.zeros((len(order), len(years)))
     for i, n in enumerate(order):
         for _, r in S[(S.serie == n) & S.anio_cambio.notna() & ~S.provisional].iterrows():
             H[i, int(r.anio_cambio) - 2003] = np.sign(r.cambio_DE) * min(abs(r.cambio_DE), 2.5)
-    im = ax.imshow(H, aspect="auto", cmap="RdBu_r", vmin=-2.5, vmax=2.5, extent=(2002.5, 2024.5, len(order) - 0.5, -0.5),
+    im = ax.imshow(H, aspect="auto", cmap="RdBu_r", vmin=-2.5, vmax=2.5, extent=(2002.5, Y1 + 0.5, len(order) - 0.5, -0.5),
                    interpolation="nearest")
     ax.set_yticks(range(len(order))); ax.set_yticklabels([n.replace("fen_", "fen. ") for n in order], fontsize=5.6)
     ax.set_xticks(years[::2]); ax.axvline(2012.5, color=c.INK, lw=0.6, ls="--")
     for i, n in enumerate(order):
         for _, r in S[(S.serie == n) & S.anio_cambio.notna() & S.provisional].iterrows():
             ax.text(r.anio_cambio, i, "○", ha="center", va="center", fontsize=5, color=c.INK2)
-    ax.axvspan(2020.5, 2024.5, color=c.GRID, alpha=0.25, lw=0)
+    ax.axvspan(PROV0 - 0.5, Y1 + 0.5, color=c.GRID, alpha=0.25, lw=0)
     for x0 in (2015.5, 2018.5):
         ax.axvline(x0, color=c.INK2, lw=0.4, ls=":")
     ax.set_xlabel("Año fenológico (primer año del régimen nuevo); ○ = cambio provisional en los últimos 4 años (sombreado)")

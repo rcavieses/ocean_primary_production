@@ -9,6 +9,8 @@ para series anuales, STARS (Rodionov, 2004, 2006) con peso de Huber y preblanque
 
 Rutas: se pueden cambiar con variables de entorno OPP_DATA (carpeta data/ del repositorio con el L3 diario),
 OPP_EXT (datos externos de la revisión) y OPP_REV (entrega de la revisión mayor con sus tablas).
+Año final: OPP_FIN = 2025 (por defecto; series base extendidas en <OPP_EXT>/ext2025 por 00b_series_base_2025.py,
+salidas en salidas/) o 2024 (entrega anterior, salidas en salidas_fin2024/).
 """
 import os
 from pathlib import Path
@@ -30,10 +32,21 @@ INDICES = DATA / "raw"
 EXT = Path(os.environ.get("OPP_EXT", "/home/atlantis/datos_revision"))
 COMP = EXT / "complementarios"                       # descargas y series intermedias de estos análisis (fuera de git)
 REV = Path(os.environ.get("OPP_REV", "/home/atlantis/entrega_reanalisis_wt/entrega_revision"))
-OUT = HERE / "salidas"
 SEED = 20261202
 EXCL = ("2016-06-01", "2018-05-31")                  # ventana de discontinuidades instrumentales (OLCI-A y 2018)
-PERIOD_A, PERIOD_B = (2003, 2011), (2013, 2024)
+# Año final de las series (OPP_FIN): 2025 por defecto; OPP_FIN=2024 reproduce la entrega anterior (commit 15203fd).
+FIN = int(os.environ.get("OPP_FIN", "2025"))
+assert FIN in (2024, 2025), "OPP_FIN debe ser 2024 o 2025"
+EXT2025 = EXT / "ext2025"                             # series base de la revisión extendidas a 2025 (fuera de git)
+RAW2025 = DATA / "raw/pft_golfo_california_2025.nc"  # L3 diario de GlobColour de 2025 (misma malla y producto)
+RAWS = [RAW] + ([RAW2025] if FIN >= 2025 else [])
+BASE = EXT2025 if FIN >= 2025 else EXT                # pasada mensual de la revisión (derivados/pasada_mensual.csv)
+TAB_BASE = EXT2025 / "tablas" if FIN >= 2025 else REV / "tablas"   # T3_covariables_mensuales.csv
+T1 = REV / "tablas" / "T1_series_mensuales.csv"       # CHL MODIS-Aqua mensual R2022.0 (revisión; hasta octubre de 2024)
+OUT = HERE / "salidas" if FIN == 2025 else HERE / f"salidas_fin{FIN}"
+DER = COMP / "derivados" if FIN == 2024 else COMP / f"derivados_fin{FIN}"   # series intermedias (fuera de git)
+DER.mkdir(parents=True, exist_ok=True)
+PERIOD_A, PERIOD_B = (2003, 2011), (2013, FIN)
 BREAK = "2012-11-01"
 
 G5 = ["DIATO", "DINO", "GREEN", "HAPTO", "PROKAR"]
@@ -240,6 +253,8 @@ INDEX_FILES = {"NINO34": "nino34.long.anom.csv", "PDO": "pdo.timeseries.sstens.c
 
 
 def load_index(name, path=None):
+    if path is None and FIN >= 2025 and (COMP / "indices" / INDEX_FILES[name]).exists():
+        path = COMP / "indices"                         # Niño 3.4 y PDO actualizados (00_descargas.py anio2025)
     path = Path(path or INDICES) / INDEX_FILES[name]
     if name == "MEI":
         rows = []
@@ -321,7 +336,7 @@ def exclude_window(s, window=EXCL):
 def pasada_series(variable, dominio):
     """Serie mensual estándar (media temporal por píxel y luego espacial) de la pasada diaria de la revisión mayor.
     dominio: 'Polígono', una región de REGIONS o 'mascara:d' (profundidad >= 50 m y >= 10 km de la costa)."""
-    P = pd.read_csv(EXT / "derivados" / "pasada_mensual.csv", parse_dates=["mes"])
+    P = pd.read_csv(BASE / "derivados" / "pasada_mensual.csv", parse_dates=["mes"])
     key = "mascara:d_prof_ge50m_y_dist_ge10km" if dominio == "mascara:d" else f"region:{dominio}"
     s = P[(P.variable == variable) & (P.dominio == key)].set_index("mes")["estandar"].sort_index()
     s.index.name = None
@@ -330,7 +345,7 @@ def pasada_series(variable, dominio):
 
 def covariables():
     """Covariables mensuales de la revisión mayor (T3_covariables_mensuales.csv): {nombre: DataFrame mes x región}."""
-    C = pd.read_csv(REV / "tablas" / "T3_covariables_mensuales.csv", parse_dates=["mes"])
+    C = pd.read_csv(TAB_BASE / "T3_covariables_mensuales.csv", parse_dates=["mes"])
     return {k: g.drop(columns="covariable").set_index("mes").sort_index() for k, g in C.groupby("covariable")}
 
 

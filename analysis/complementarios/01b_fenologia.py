@@ -16,9 +16,9 @@ Métricas por año (día del año fenológico = días desde el 1 de agosto, al c
   pico_dia, pico_mag   fecha y magnitud del máximo (mg m-3)
   biomasa_integrada    suma de valor x días entre inicio y fin (mg m-3 d)
   t15, t50, t85        día en que la suma acumulada del año fenológico alcanza 15, 50 y 85 % (interpolación lineal)
-Estadística por métrica, variable y dominio, 2003-2024:
+Estadística por métrica, variable y dominio, 2003-FIN (FIN = año final de comun.py; 2025 = agosto 2024-julio 2025):
   Mann-Kendall modificado (Hamed y Rao, 1998) con pendiente de Sen (días o unidades por año) e IC95 % (Gilbert, 1987);
-  diferencia 2013-2024 menos 2003-2011 con p por permutación de años completos (10,000) e IC95 % por bootstrap de años;
+  diferencia 2013-FIN menos 2003-2011 con p por permutación de años completos (10,000) e IC95 % por bootstrap de años;
   Pettitt (año del cambio). BH (q < 0.05) por versión y prueba, sobre todas las métricas x variables x dominios.
 Versiones: principal (polígono y 5 bandas); sens_excl_2016_2018 (sin los años fenológicos 2016-2018, que contienen
 junio de 2016 a mayo de 2018); sens_mascara_prof (profundidad >= 50 m y >= 10 km de la costa); MODIS (solo CHL).
@@ -37,7 +37,7 @@ import comun as c
 METRICS = ["inicio", "pico_dia", "fin", "duracion", "dias_sobre_umbral", "pico_mag", "biomasa_integrada", "t15", "t50", "t85"]
 UNITS = {"inicio": "día", "pico_dia": "día", "fin": "día", "duracion": "días", "dias_sobre_umbral": "días", "pico_mag": "mg m-3",
          "biomasa_integrada": "mg m-3 d", "t15": "día", "t50": "día", "t85": "día"}
-YEARS = (2003, 2024)
+YEARS = (2003, c.FIN)
 EXCL_YEARS = [2016, 2017, 2018]
 DOMS = ["Polígono"] + list(c.REGIONS)
 MIN_COV = 0.20
@@ -154,7 +154,7 @@ def fig_cycles(S, M, out):
     plt = c.style()
     S = S[(S.fuente == "GlobColour") & S.dominio.isin(DOMS)]
     fig, axes = plt.subplots(len(DOMS), 2, figsize=(174 * c.MM, 230 * c.MM), sharex=True)
-    per = [(c.PERIOD_A, "#2a78d6", "2003-2011"), (c.PERIOD_B, "#eb6834", "2013-2024")]
+    per = [(c.PERIOD_A, "#2a78d6", "2003-2011"), (c.PERIOD_B, "#eb6834", f"2013-{c.FIN}")]
     ticks = [0, 31, 61, 92, 122, 153, 184, 212, 243, 273, 304, 334]
     labs = ["ago", "sep", "oct", "nov", "dic", "ene", "feb", "mar", "abr", "may", "jun", "jul"]
     for i, dom in enumerate(DOMS):
@@ -247,8 +247,8 @@ def save_png(fig, out, name):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--gc", default=str(c.COMP / "derivados" / "compuestos_8d_globcolour.csv"))
-    ap.add_argument("--modis", default=str(c.COMP / "derivados" / "compuestos_8d_modis.csv"))
+    ap.add_argument("--gc", default=str(c.DER / "compuestos_8d_globcolour.csv"))
+    ap.add_argument("--modis", default=str(c.DER / "compuestos_8d_modis.csv"))
     ap.add_argument("--out", default=str(c.OUT))
     a = ap.parse_args()
     tab = Path(a.out) / "tablas"; figd = Path(a.out) / "figuras"; tab.mkdir(parents=True, exist_ok=True)
@@ -260,7 +260,7 @@ def main():
         M = pd.concat([M, Mm], ignore_index=True); S = pd.concat([S, Sm], ignore_index=True)
     else:
         print("AVISO: no hay compuestos de MODIS; se omite el paso 5")
-    S.to_csv(c.COMP / "derivados" / "A1_series_8d_procesadas.csv", index=False)
+    S.to_csv(c.DER / "A1_series_8d_procesadas.csv", index=False)
     M.to_csv(tab / "A1_metricas_anuales.csv", index=False)
     # años no utilizables
     bad = M[M.inicio.isna()].groupby(["fuente", "variable", "dominio"]).anio_fen.apply(list)

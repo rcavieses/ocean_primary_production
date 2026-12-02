@@ -26,7 +26,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=str(c.COMP / "modis8d"))
     ap.add_argument("--mascaras", default=str(c.EXT / "derivados" / "mascaras.npz"))
-    ap.add_argument("--out", default=str(c.COMP / "derivados" / "compuestos_8d_modis.csv"))
+    ap.add_argument("--out", default=str(c.DER / "compuestos_8d_modis.csv"))
     a = ap.parse_args()
     Z = np.load(a.mascaras)
     lat, lon = Z["lat"], Z["lon"]
