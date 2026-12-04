@@ -1,0 +1,2 @@
+dominio,observacion,n_meses,r_log10_mensual,p_log10_mensual,n_eff_mensual,r_anomalias,p_anomalias,n_eff_anomalias,r_ciclo_estacional,sesgo_log10,razon_media_PISCES_obs,media_PISCES_mg_m3,media_obs_mg_m3,mes_max_PISCES,mes_max_obs
+Pacífico costero,GlobColour,282,0.851019820241273,8.402800629177136e-06,17.843605505260864,0.7023925693818894,3.4897251646232668e-06,34.127038812157345,0.9736146059868451,-0.3574336990285602,0.4391028955656155,0.47381911298226953,0.9356750521465396,5,6
