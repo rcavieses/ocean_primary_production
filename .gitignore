@@ -59,6 +59,11 @@ models/*
 
 *.png
 *.csv
+*.tif
+*.tiff
+*.gpkg
 
-
+# Generated output directories
+results/satellite/figures/maps/
 manuscript/reanalysis/salidas/
+
